@@ -107,6 +107,7 @@ const CATS_61 = [
 'المطهرات والتعقيم','العناية بالحيوانات الأليفة','الإسعافات الأولية','العناية بالذاكرة والتركيز','أدوية النوم والقلق',
 'منتجات العناية اليومية','أخرى'
 ];
+const CATS = CATS_61;
 // العدد ييجي من /api/products?category=...&limit=1 → total، مش رقم ثابت,
 
 // ---------------- Branches — 12 real ----------------
@@ -1220,7 +1221,7 @@ export default function BendaryApp() {
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 pb-24">
         {view === 'store' && (
           <>
-            <div className="flex flex-wrap gap-1.5 mb-3">
+            <div className="flex flex-wrap gap-1.5 mb-3"> 
               {CATS.map((c) => (
                 <button
                   key={c.name}
