@@ -751,7 +751,9 @@ const OFFERS = [
     image: ad9Url,
     tag: 'Soralone',
   },
-  {const SYMPTOMS = [
+  ];
+
+const SYMPTOMS = [
   { symptom: 'صداع', drugs: ['Paracetamol','Ibuprofen','Aspirin'], advice: 'راحة، سوائل، لو استمر أكتر من 3 أيام راجع طبيب' },
   { symptom: 'حرارة', drugs: ['Paracetamol','Ibuprofen'], advice: 'كمادات، سوائل، قيس الحرارة كل 6 ساعات' },
   { symptom: 'سعال', drugs: ['Dextromethorphan','Guaifenesin'], advice: 'سوائل دافئة، لو فيه دم أو ضيق نفس راجع طبيب فورا' },
@@ -958,7 +960,7 @@ export default function BendaryApp() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const displayProducts = apiProducts.length > 0 ? apiProducts : FALLBACK;
+  const displayProducts = apiProducts;
 
   const filtered = useMemo(() => {
     let list = displayProducts;
@@ -975,6 +977,10 @@ export default function BendaryApp() {
     return list;
   }, [displayProducts, cat, search]);
 
+  const symptomsFiltered = useMemo(() => {
+  if (!dictQ.trim()) return SYMPTOMS;
+  return SYMPTOMS.filter((s) => s.symptom.includes(dictQ.trim()));
+}, [dictQ]);
   const dictFiltered = useMemo(() => {
     let list = DRUGS;
     if (dictLetter !== 'الكل')
@@ -1407,9 +1413,18 @@ export default function BendaryApp() {
                 placeholder="ابحث بالاسم العلمي / التجاري / العربي / المادة الفعالة..."
                 className="flex-1 bg-transparent outline-none text-sm"
               />
-            </div>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {letters.map((l) => (
+                    </div>
+        {symptomsFiltered.length > 0 && (
+          <div className="bg-green-50 border border-green-200 rounded-2xl p-3 mb-3">
+            <h3 className="font-black text-green-800">حسب العرض — استشر الصيدلي</h3>
+            {symptomsFiltered.map((s) => (
+              <div key={s.symptom} className="text-sm mt-2">
+                <b>{s.symptom}:</b> {s.drugs.join(' ، ')} — {s.advice}
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1.5 mb-2">       {letters.map((l) => (
                 <button
                   key={l}
                   onClick={() => setDictLetter(l)}
