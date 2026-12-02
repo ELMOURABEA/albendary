@@ -3,7 +3,7 @@ import { neon } from '@neondatabase/serverless'
 const MAX_LIMIT = 200
 
 export async function GET(request: Request) {
-  const databaseUrl = process.env.DATABASE_URL
+  const databaseUrl = process.env.DATABASE_URL ?? process.env.STORAGE_DATABASE_URL
 
   if (!databaseUrl) {
     return Response.json(

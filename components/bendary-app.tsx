@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from 'react';
+import { StaffAccessPanel } from '@/components/staff-access-panel';
+import type { StaffIdentity } from '@/lib/staff';
 import {
   Search,
   ShoppingCart,
@@ -200,39 +202,6 @@ const COMING = [
     address: 'شرم الشيخ — يُعلن العنوان عند الافتتاح',
   },
 ];
-
-// ---------------- Staff / Super Control ----------------
-const STAFF_ROLES = ['مدير', 'صيدلي', 'توصيل', 'محاسب'];
-const SUPER_EMAILS = [
-  'mostafaelmourabea@gmail.com',
-  'haithamelbendary44@gmail.com',
-  'haithamelbendary@bendaryph.com',
-  'mostafa.abdelkader@bendaryph.com',
-];
-const SUPER_PERMS = [
-  'إدارة الفروع','إضافة فرع','حذف فرع','تعديل فرع',
-  'إدارة الموظفين','إضافة موظف','حذف موظف','اعتماد إيميل','رفض إيميل','تعديل دور',
-  'إضافة رقم واتساب','إيقاف رقم واتساب','إضافة رقم هاتف','حذف رقم هاتف',
-  'إدارة المخزون','إضافة منتج','حذف منتج','تعديل سعر','تعديل خصم','إدارة النواقص',
-  'إدارة المبيعات POS','إدارة المشتريات','إدارة الطلبات','إدارة الشيفت والكاش',
-  'إدارة المالية','عرض كل التقارير','تحليل البيانات','إدارة الإعلانات',
-  'إدارة العملاء CRM','إدارة BenDa ChaT','إدارة HR','إدارة التوظيف',
-  'إدارة التكامل','إدارة الإعدادات','إدارة الأدوار','إدارة الأخلاقيات','التحويل الداخلي',
-  'عرض كل البيانات','تصدير البيانات','إرسال من أي إيميل',
-];
-// القاعدة: if (SUPER_EMAILS.includes(staffEmail)) → عنده كل SUPER_PERMS، من غير ما يسأل عن الدور
-// الموظف العادي: صلاحياته من دوره بس: مدير / صيدلي / دليفري / محاسب — مفيش دور admin,
-
-function buildApproved(): string[] {
-  const list: string[] = ['admin@bendaryph.com'];
-  for (let i = 1; i <= 200; i++) {
-    list.push(`admin_${i}@bendaryph.com`);
-  }
-  SUPER_EMAILS.forEach((e) => {
-    if (!list.includes(e)) list.push(e);
-  });
-  return list;
-}
 
 // ---------------- Drugs.com Dictionary — unified ----------------
 const DRUGS: Drug[] = [
@@ -873,7 +842,7 @@ const FEATURES38: NF[] = [
   F('onlinerefill', 'إعادة الصرف أونلاين', 'Online Refills', 'إعادة صرف أونلاين.', [R('أحمد محمد', 'وصفة 101', 'تم الاستلام')], Globe),
 ];
 
-export default function BendaryApp() {
+export default function BendaryApp({ initialStaff }: { initialStaff: StaffIdentity | null }) {
   const [view, setView] = useState<
     'store' | 'offers' | 'branches' | 'dict' | 'articles' | 'cart' | 'staff' | 'legal'
   >('store');
@@ -883,8 +852,8 @@ export default function BendaryApp() {
   const [dictLetter, setDictLetter] = useState('الكل');
   const [dictCat, setDictCat] = useState('الكل');
   const [cart, setCart] = useState<ApiProduct[]>([]);
-  const [isStaff, setIsStaff] = useState(false);
-  const [staffEmail, setStaffEmail] = useState('');
+  const [staff, setStaff] = useState<StaffIdentity | null>(initialStaff);
+  const isStaff = Boolean(staff);
   const [legalKey, setLegalKey] = useState('about');
   const [articleId, setArticleId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -902,34 +871,7 @@ export default function BendaryApp() {
   const [orderDone, setOrderDone] = useState(false);
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([]);
   const [apiLoaded, setApiLoaded] = useState(false);
-  const [approvedEmails, setApprovedEmails] = useState<string[]>(() =>
-    buildApproved(),
-  );
-  const [staffRolesMap, setStaffRolesMap] = useState<Record<string, string>>({});
-  const [newStaffEmail, setNewStaffEmail] = useState('');
-  const [newStaffRole, setNewStaffRole] = useState('صيدلي');
-  const [roleTargetEmail, setRoleTargetEmail] = useState('');
-  const [branchesList, setBranchesList] = useState(BRANCHES_INIT);
-  const [newBranchName, setNewBranchName] = useState('');
-  const [newBranchAddress, setNewBranchAddress] = useState('');
-  const [newBranchPhone, setNewBranchPhone] = useState('');
-  const [whatsappEnabled, setWhatsappEnabled] = useState(true);
-  const [whatsappNumbers, setWhatsappNumbers] = useState(['01200400094']);
-  const [newWhatsapp, setNewWhatsapp] = useState('');
-
-  const norm = staffEmail.trim().toLowerCase();
-  const isSuper = SUPER_EMAILS.includes(norm) && isStaff;
-  const myRole = isSuper ? 'Super Control' : staffRolesMap[norm] || 'صيدلي';
-
-  function loginStaff() {
-    if (approvedEmails.includes(norm)) setIsStaff(true);
-    else setIsStaff(false);
-  }
-
-  function logoutStaff() {
-    setIsStaff(false);
-    setStaffEmail('');
-  }
+  const [branchesList] = useState(BRANCHES_INIT);
 
   useEffect(() => {
     async function load() {
@@ -1222,15 +1164,15 @@ export default function BendaryApp() {
         {view === 'store' && (
           <>
             <div className="flex flex-wrap gap-1.5 mb-3"> 
-              {CATS.map((c) => (
+              {CATS.map((category) => (
                 <button
-                  key={c.name}
-                  onClick={() => setCat(c.name)}
+                  key={category}
+                  onClick={() => setCat(category)}
                   className={`px-3 py-1.5 rounded-full text-sm font-bold ${
-                    cat === c.name ? 'bg-slate-900 text-white' : 'bg-slate-100'
+                    cat === category ? 'bg-slate-900 text-white' : 'bg-slate-100'
                   }`}
                 >
-                  {c.name}
+                  {category}
                 </button>
               ))}
             </div>
@@ -1640,335 +1582,7 @@ export default function BendaryApp() {
         )}
 
         {view === 'staff' && (
-          <div className="max-w-3xl mx-auto">
-            <h2 className="font-black text-xl mb-1">منطقة الموظفين</h2>
-            <p className="text-sm text-slate-500 mb-3">
-              مدير / صيدلي / توصيل / محاسب — دخول بإيميل معتمد فقط. إجمالي
-              المعتمدين: {approvedEmails.length} إيميل.
-            </p>
-            {!isStaff ? (
-              <div className="border rounded-2xl p-4 bg-white space-y-2">
-                <label className="text-sm font-bold">إيميل العمل المعتمد</label>
-                <input
-                  value={staffEmail}
-                  onChange={(e) => setStaffEmail(e.target.value)}
-                  placeholder="name@bendaryph.com"
-                  className="w-full border rounded-xl px-3 py-2.5 text-sm outline-none"
-                />
-                <button
-                  onClick={loginStaff}
-                  className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold"
-                >
-                  دخول الموظفين
-                </button>
-                {!approvedEmails.includes(norm) && staffEmail.trim() !== '' && (
-                  <p className="text-xs text-red-600 font-bold">
-                    الإيميل ده مش معتمد — اطلب من Super Control يوافق عليه.
-                  </p>
-                )}
-                <p className="text-xs text-slate-400">
-                  الإيميلات المعتمدة: admin@bendaryph.com حتى
-                  admin_200@bendaryph.com + 2 إيميل Super Control.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between bg-green-50 border border-green-100 rounded-2xl p-3 mb-3">
-                  <span className="font-bold text-green-800">
-                    تم الدخول — {staffEmail} — دورك: {myRole}{' '}
-                    {isSuper ? '— Super Control (تحكم كامل)' : ''}
-                  </span>
-                  <button
-                    onClick={logoutStaff}
-                    className="text-sm font-bold text-[#C8102E]"
-                  >
-                    خروج
-                  </button>
-                </div>
-                {isSuper && (
-                  <div className="border-2 border-[#C8102E] rounded-2xl p-4 bg-white mb-4">
-                    <h3 className="font-black text-lg text-[#C8102E]">
-                      لوحة Super Control
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1">
-                      صلاحياتك: {SUPER_PERMS.join(' • ')}
-                    </p>
-                    <h4 className="font-bold mt-4 mb-2">
-                      1) اعتماد الإيميلات — {approvedEmails.length} معتمد
-                    </h4>
-                    <div className="flex gap-2">
-                      <input
-                        value={newStaffEmail}
-                        onChange={(e) => setNewStaffEmail(e.target.value)}
-                        placeholder="إيميل جديد للاعتماد"
-                        className="flex-1 border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <select
-                        value={newStaffRole}
-                        onChange={(e) => setNewStaffRole(e.target.value)}
-                        className="border rounded-xl px-2 text-sm"
-                      >
-                        {STAFF_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => {
-                          const em = newStaffEmail.trim().toLowerCase();
-                          if (em && !approvedEmails.includes(em)) {
-                            setApprovedEmails((p) => [...p, em]);
-                            setStaffRolesMap((p) => ({
-                              ...p,
-                              [em]: newStaffRole,
-                            }));
-                            setNewStaffEmail('');
-                          }
-                        }}
-                        className="bg-[#C8102E] text-white px-3 py-2 rounded-xl text-sm font-bold shrink-0"
-                      >
-                        اعتماد + إضافة
-                      </button>
-                    </div>
-                    <div className="max-h-40 overflow-y-auto mt-2 space-y-1">
-                      {approvedEmails.map((em) => (
-                        <div
-                          key={em}
-                          className="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-1.5 text-sm"
-                        >
-                          <span>
-                            {em} —{' '}
-                            {SUPER_EMAILS.includes(em)
-                              ? 'Super Control'
-                              : staffRolesMap[em] || 'صيدلي'}
-                          </span>
-                          {!SUPER_EMAILS.includes(em) && (
-                            <button
-                              onClick={() =>
-                                setApprovedEmails((p) =>
-                                  p.filter((x) => x !== em),
-                                )
-                              }
-                              className="text-red-600 font-bold text-xs"
-                            >
-                              حذف
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <h4 className="font-bold mt-4 mb-2">
-                      2) تحديد صلاحيات / دور إيميل
-                    </h4>
-                    <div className="flex gap-2">
-                      <input
-                        value={roleTargetEmail}
-                        onChange={(e) => setRoleTargetEmail(e.target.value)}
-                        placeholder="إيميل الموظف"
-                        className="flex-1 border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <select
-                        onChange={(e) => {
-                          const em = roleTargetEmail.trim().toLowerCase();
-                          if (em)
-                            setStaffRolesMap((p) => ({
-                              ...p,
-                              [em]: e.target.value,
-                            }));
-                        }}
-                        className="border rounded-xl px-2 text-sm"
-                        defaultValue=""
-                      >
-                        <option value="" disabled>
-                          اختر الدور
-                        </option>
-                        {STAFF_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <h4 className="font-bold mt-4 mb-2">
-                      3) إضافة فرع جديد
-                    </h4>
-                    <div className="space-y-2">
-                      <input
-                        value={newBranchName}
-                        onChange={(e) => setNewBranchName(e.target.value)}
-                        placeholder="اسم الفرع"
-                        className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <input
-                        value={newBranchAddress}
-                        onChange={(e) => setNewBranchAddress(e.target.value)}
-                        placeholder="عنوان الفرع"
-                        className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <input
-                        value={newBranchPhone}
-                        onChange={(e) => setNewBranchPhone(e.target.value)}
-                        placeholder="هاتف الفرع"
-                        className="w-full border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <button
-                        onClick={() => {
-                          if (!newBranchName.trim() || !newBranchAddress.trim())
-                            return;
-                          setBranchesList((p) => [
-                            ...p,
-                            {
-                              name: newBranchName,
-                              code: `BEN-${p.length + 1}`,
-                              address: newBranchAddress,
-                              phone: newBranchPhone,
-                            },
-                          ]);
-                          setNewBranchName('');
-                          setNewBranchAddress('');
-                        }}
-                        className="w-full bg-slate-900 text-white py-2.5 rounded-xl font-bold text-sm"
-                      >
-                        إضافة الفرع
-                      </button>
-                    </div>
-                    <h4 className="font-bold mt-4 mb-2">
-                      4) أرقام واتساب / هاتف + إيقاف القناة
-                    </h4>
-                    <div className="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 text-sm font-bold">
-                      <span>
-                        قناة واتساب: {whatsappEnabled ? 'شغالة' : 'متوقفة'}
-                      </span>
-                      <button
-                        onClick={() => setWhatsappEnabled((v) => !v)}
-                        className={`px-3 py-1.5 rounded-full text-white text-xs ${
-                          whatsappEnabled ? 'bg-red-600' : 'bg-green-600'
-                        }`}
-                      >
-                        {whatsappEnabled ? 'إيقاف القناة' : 'تشغيل القناة'}
-                      </button>
-                    </div>
-                    <div className="flex gap-2 mt-2">
-                      <input
-                        value={newWhatsapp}
-                        onChange={(e) => setNewWhatsapp(e.target.value)}
-                        placeholder="رقم واتساب / هاتف جديد"
-                        className="flex-1 border rounded-xl px-3 py-2 text-sm outline-none"
-                      />
-                      <button
-                        onClick={() => {
-                          if (
-                            newWhatsapp.trim() &&
-                            !whatsappNumbers.includes(newWhatsapp.trim())
-                          )
-                            setWhatsappNumbers((p) => [
-                              ...p,
-                              newWhatsapp.trim(),
-                            ]);
-                          setNewWhatsapp('');
-                        }}
-                        className="bg-[#C8102E] text-white px-3 py-2 rounded-xl text-sm font-bold"
-                      >
-                        إضافة رقم
-                      </button>
-                    </div>
-                    <div className="mt-2 space-y-1">
-                      {whatsappNumbers.map((n) => (
-                        <div
-                          key={n}
-                          className="flex justify-between bg-slate-50 rounded-xl px-3 py-1.5 text-sm"
-                        >
-                          <span>{n}</span>
-                          <button
-                            onClick={() =>
-                              setWhatsappNumbers((p) =>
-                                p.filter((x) => x !== n),
-                              )
-                            }
-                            className="text-red-600 font-bold text-xs"
-                          >
-                            حذف
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <h3 className="font-black mb-2">الطلبات</h3>
-                <div className="space-y-2 mb-4">
-                  {ORDERS.map((o) => (
-                    <div
-                      key={o.no}
-                      className="border rounded-2xl p-3 bg-white"
-                    >
-                      <div className="flex justify-between">
-                        <b>
-                          {o.no} — {o.customer}
-                        </b>
-                        <span className="text-xs bg-amber-100 px-2 py-0.5 rounded-full font-bold">
-                          {o.status}
-                        </span>
-                      </div>
-                      <div className="text-sm text-slate-600 mt-1">
-                        {o.items} — {o.branch} — {o.channel}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        {o.created} — {o.phone} — {o.address}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <h3 className="font-black mb-2">المخزون</h3>
-                <div className="space-y-2 mb-4">
-                  {STOCK.map((s, i) => (
-                    <div
-                      key={i}
-                      className="flex justify-between border rounded-2xl p-3 bg-white"
-                    >
-                      <span>
-                        <b>{s.p}</b>
-                        <span className="text-xs text-slate-500 block">
-                          {s.branch}
-                        </span>
-                      </span>
-                      <span className="text-sm font-bold">
-                        {s.stock} — {s.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <h3 className="font-black mb-2">38 ميزة للموظفين</h3>
-                <div className="grid sm:grid-cols-2 gap-2">
-                  {FEATURES38.map((f) => (
-                    <details
-                      key={f.id}
-                      className="border rounded-2xl p-3 bg-white"
-                    >
-                      <summary className="font-bold cursor-pointer">
-                        {f.ar}{' '}
-                        <span className="text-slate-400 font-normal text-xs">
-                          ({f.en})
-                        </span>
-                      </summary>
-                      <p className="text-sm text-slate-600 mt-1">{f.desc}</p>
-                      <table className="w-full text-xs mt-2">
-                        <tbody>
-                          {f.rows.map((r, i) => (
-                            <tr key={i} className="border-t">
-                              <td className="py-1">{r.a}</td>
-                              <td>{r.b}</td>
-                              <td>{r.c}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </details>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+          <StaffAccessPanel initialStaff={staff} onStaffChange={setStaff} />
         )}
 
         {view === 'legal' && (
