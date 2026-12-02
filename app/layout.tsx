@@ -2,13 +2,14 @@ import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './carbon.scss'
 
 const siteUrl = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined)
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-  title: 'صيدليات البنداري | رعاية من القلب',
-  description: 'صيدليات البنداري — رعاية من القلب منذ عام 1980. تسوق الأدوية ومنتجات العناية، وتواصل مع فروعنا على مدار 24 ساعة.',
+  title: 'صيدليات البنداري | رعاية من القلب منذ 1980',
+  description: 'رعاية من القلب منذ 1980. اطلب احتياجاتك الصحية من صيدليات البنداري، واكتشف خدماتنا وفروعنا في طنطا وعلى مدار الساعة.',
   alternates: {
     languages: {
       ar: '/',
@@ -18,14 +19,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'ar_EG',
-    title: 'صيدليات البنداري - رعاية من القلب',
-    description: 'اطلب دواءك، ارفع روشتتك، وتواصل مع صيدليات البنداري.',
+    title: 'صيدليات البنداري | رعاية من القلب منذ 1980',
+    description: 'رعاية من القلب منذ 1980. تسوق احتياجاتك الصحية واكتشف فروع صيدليات البنداري.',
     images: siteUrl ? ['/apple-icon.png'] : undefined,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'صيدليات البنداري - رعاية من القلب',
-    description: 'متجر وفروع صيدليات البنداري.',
+    title: 'صيدليات البنداري | رعاية من القلب منذ 1980',
+    description: 'تسوق احتياجاتك الصحية وتواصل مع صيدليات البنداري.',
     images: siteUrl ? ['/apple-icon.png'] : undefined,
   },
   generator: 'v0.app',
@@ -49,11 +50,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: 'white',
 }
 
 export default function RootLayout({
@@ -75,7 +73,7 @@ export default function RootLayout({
               ...(siteUrl ? { url: siteUrl } : {}),
               telephone: '+201200400094',
               slogan: 'رعاية من القلب',
-              description: 'صيدليات البنداري - متجر وفروع ومخزون وشات موحد BenDa ChaT',
+              description: 'رعاية صيدلانية موثوقة منذ عام 1980، مع 12 فرعاً وخدمة توصيل على مدار الساعة.',
               address: {
                 '@type': 'PostalAddress',
                 addressCountry: 'EG',

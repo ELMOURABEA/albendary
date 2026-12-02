@@ -1,5 +1,5 @@
-import App from "@/components/bendary-app"
+import LandingHome from '@/components/landing-home'
 
 export default function Page() {
-  return <App />
+  return <LandingHome />
 }
