@@ -1,10 +1,11 @@
 import { neon } from '@neondatabase/serverless';
 export async function GET() {
-  if (!process.env.DATABASE_URL) {
-    return Response.json({ ok: false, error: 'DATABASE_URL missing in Vercel' }, { status: 500 });
+  const databaseUrl = process.env.DATABASE_URL ?? process.env.STORAGE_DATABASE_URL;
+  if (!databaseUrl) {
+    return Response.json({ ok: false, error: 'Database connection missing' }, { status: 500 });
   }
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = neon(databaseUrl);
     const db = await sql`SELECT 1 AS ok`;
     const tables = await sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`;
     let products = null;
