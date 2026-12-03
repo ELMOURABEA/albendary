@@ -1172,6 +1172,12 @@ export default function BendaryApp() {
               {n.label}
             </button>
           ))}
+          <a
+            href="/ideas"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold bg-white border border-[#C8102E]/30 text-[#C8102E]"
+          >
+            شاركنا فكرة
+          </a>
         </nav>
       </header>
 
@@ -1222,15 +1228,15 @@ export default function BendaryApp() {
         {view === 'store' && (
           <>
             <div className="flex flex-wrap gap-1.5 mb-3"> 
-              {CATS.map((c) => (
+              {CATS.map((categoryName) => (
                 <button
-                  key={c.name}
-                  onClick={() => setCat(c.name)}
+                  key={categoryName}
+                  onClick={() => setCat(categoryName)}
                   className={`px-3 py-1.5 rounded-full text-sm font-bold ${
-                    cat === c.name ? 'bg-slate-900 text-white' : 'bg-slate-100'
+                    cat === categoryName ? 'bg-slate-900 text-white' : 'bg-slate-100'
                   }`}
                 >
-                  {c.name}
+                  {categoryName}
                 </button>
               ))}
             </div>
