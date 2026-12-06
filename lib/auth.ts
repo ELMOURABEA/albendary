@@ -26,8 +26,8 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      const apiKey = process.env.MESSAGING_RESEND_API_KEY ?? process.env.RESEND_API_KEY
-      const emailDomain = process.env.MESSAGING_RESEND_EMAIL_DOMAIN ?? process.env.RESEND_EMAIL_DOMAIN
+      const apiKey = process.env.MESSENGING_RESEND_API_KEY ?? process.env.MESSAGING_RESEND_API_KEY ?? process.env.RESEND_API_KEY
+      const emailDomain = process.env.MESSENGING_RESEND_EMAIL_DOMAIN ?? process.env.MESSAGING_RESEND_EMAIL_DOMAIN ?? process.env.RESEND_EMAIL_DOMAIN
 
       if (!apiKey || !emailDomain) {
         throw new Error('Staff email verification is not configured.')
