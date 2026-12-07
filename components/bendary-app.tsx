@@ -1081,7 +1081,7 @@ export default function BendaryApp() {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-white text-slate-900 font-sans">
+    <div dir="rtl" className="min-h-screen bg-white text-slate-900 font-head">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3">
           <button
@@ -1235,20 +1235,20 @@ export default function BendaryApp() {
         {view === 'store' && (
           <>
             <div className="mb-3">
-              <label htmlFor="catalog-category" className="sr-only">
-                تصفية المنتجات حسب التصنيف
+              <label htmlFor="catalog-category" className="mb-1 block text-sm font-semibold text-slate-700">
+                تصفية المنتجات حسب التصنيف — {cat === 'الكل' ? 'كل التصنيفات' : cat}
               </label>
               <select
                 id="catalog-category"
                 dir="auto"
-                value={cat === 'الكل' ? '' : cat}
+                value={cat === 'الكل' ? '__all__' : cat}
                 onChange={(event) => {
-                  setCat(event.target.value || 'الكل');
+                  setCat(event.target.value === '__all__' ? 'الكل' : event.target.value);
                   setCatalogPage(1);
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 scheme-light"
               >
-                <option value="">كل التصنيفات</option>
+                <option value="__all__">كل التصنيفات</option>
                 {availableCategories.map((category) => (
                   <option key={category} value={category}>
                     {category}
