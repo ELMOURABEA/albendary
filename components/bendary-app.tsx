@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import useSWR from 'swr';
 import {
   Search,
   ShoppingCart,
@@ -69,13 +70,40 @@ const ad10Url =
   '/bendary-assets/db3bfa44eba12e79-img-u7531593695661291740-10.jpg';
 
 type ApiProduct = {
+  id: string;
   name: string;
   cat: string;
   tag: string;
   desc: string;
   barcode: string;
-  price?: number;
-  stock?: number;
+  pack: string;
+  inStock: boolean;
+};
+
+type CatalogRecord = {
+  id?: string | number;
+  nameAr?: string | null;
+  nameEn?: string | null;
+  name?: string | null;
+  category?: string | null;
+  activeIngredient?: string | null;
+  barcode?: string | null;
+  pack?: string | null;
+  inStock?: boolean | null;
+};
+
+type CatalogResponse = {
+  ok: boolean;
+  total: number;
+  inStockTotal: number;
+  categories: string[];
+  products: CatalogRecord[];
+};
+
+const fetchCatalog = async (url: string): Promise<CatalogResponse> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Catalog request failed');
+  return response.json();
 };
 
 type Drug = {
@@ -92,23 +120,6 @@ type Drug = {
 };
 
 // ---------------- Categories ----------------
-const CATS_61 = [
-'الكل','الأدوية الوصفية','أدوية بدون وصفة','المسكنات وخافض الحرارة','المضادات الحيوية',
-'أدوية القلب والضغط','أدوية السكر','أدوية الجهاز الهضمي','أدوية الجهاز التنفسي','أدوية الحساسية',
-'أدوية الأعصاب','أدوية العظام والمفاصل','الفيتامينات والمعادن','المكملات الغذائية','البروتين والمكملات الرياضية',
-'العناية بالبشرة','العناية بالشعر','العناية بالفم والأسنان','العناية بالعين','العناية بالأذن',
-'العناية بالقدم','العناية بالأم والطفل','حفاضات ومستلزمات الأطفال','ألبان الأطفال','العناية بالمرأة',
-'العناية بالرجل','مستحضرات التجميل والمكياج','العطور','مزيلات العرق','العناية بالجسم',
-'الصابون والاستحمام','العناية باليدين والأظافر','الوقاية من الشمس','الأجهزة الطبية','أجهزة قياس السكر والضغط',
-'المستلزمات الطبية','الضمادات والجروح','الكمامات والقفازات','النظارات والعدسات','العناية بالشعر الطبي',
-'علاج تساقط الشعر','أدوية الجلدية','أدوية العيون','أدوية الأنف والأذن','أدوية المسالك البولية',
-'أدوية النساء والتوليد','أدوية الأطفال','أدوية كبار السن','الأعشاب والطب البديل','العسل والمكملات الطبيعية',
-'الأغذية الصحية والدايت','أدوية التخسيس','أدوية المناعة','أدوية الفيروسات','أدوية الفطريات',
-'المطهرات والتعقيم','العناية بالحيوانات الأليفة','الإسعافات الأولية','العناية بالذاكرة والتركيز','أدوية النوم والقلق',
-'منتجات العناية اليومية','أخرى'
-];
-const CATS = CATS_61;
-// العدد ييجي من /api/products?category=...&limit=1 → total، مش رقم ثابت,
 
 // ---------------- Branches — 12 real ----------------
 const BRANCHES_INIT = [
@@ -900,8 +911,7 @@ export default function BendaryApp() {
   const [orderPhone, setOrderPhone] = useState('');
   const [orderAddress, setOrderAddress] = useState('');
   const [orderDone, setOrderDone] = useState(false);
-  const [apiProducts, setApiProducts] = useState<ApiProduct[]>([]);
-  const [apiLoaded, setApiLoaded] = useState(false);
+  const [catalogPage, setCatalogPage] = useState(1);
   const [approvedEmails, setApprovedEmails] = useState<string[]>(() =>
     buildApproved(),
   );
@@ -931,51 +941,45 @@ export default function BendaryApp() {
     setStaffEmail('');
   }
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch(
-          `/api/products?q=${encodeURIComponent(search)}&limit=200`,
-        );
-        const data = await res.json();
-        if (data?.ok && Array.isArray(data.products)) {
-          setApiProducts(
-            data.products.map((p: any) => ({
-              name: p.nameAr || p.nameEn || p.name || '',
-              cat: p.category || 'أدوية',
-              tag: p.category || '',
-              desc: p.activeIngredient
-                ? `المادة الفعالة: ${p.activeIngredient}`
-                : 'اسأل الصيدلي عن الجرعة المناسبة.',
-              barcode: p.barcode || '',
-              price: typeof p.price === 'number' ? p.price : undefined,
-              stock: typeof p.stock === 'number' ? p.stock : undefined,
-            })),
-          );
-        }
-      } catch {}
-      setApiLoaded(true);
-    }
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [search]);
-
+  const catalogUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      q: search.trim(),
+      category: cat === 'الكل' ? '' : cat,
+      page: String(catalogPage),
+      limit: '200',
+    });
+    return `/api/products?${params.toString()}`;
+  }, [cat, catalogPage, search]);
+  const {
+    data: catalogData,
+    error: catalogError,
+    isLoading: catalogLoading,
+  } = useSWR<CatalogResponse>(catalogUrl, fetchCatalog, {
+    keepPreviousData: true,
+  });
+  const apiLoaded = Boolean(catalogData || catalogError);
+  const apiTotal = catalogData?.total ?? 0;
+  const inStockTotal = catalogData?.inStockTotal ?? 0;
+  const availableCategories = catalogData?.categories ?? [];
+  const pageCount = Math.max(1, Math.ceil(apiTotal / 200));
+  const apiProducts = useMemo(
+    () =>
+      (catalogData?.products ?? []).map((product) => ({
+        id: String(product.id ?? product.barcode ?? product.nameAr ?? ''),
+        name: product.nameAr || product.nameEn || product.name || '',
+        cat: product.category || 'Uncategorized',
+        tag: product.category || '',
+        desc: product.activeIngredient
+          ? `المادة الفعالة: ${product.activeIngredient}`
+          : product.pack || 'اسأل الصيدلي عن الجرعة المناسبة.',
+        barcode: product.barcode || '',
+        pack: product.pack || '',
+        inStock: product.inStock === true,
+      })),
+    [catalogData],
+  );
   const displayProducts = apiProducts;
-
-  const filtered = useMemo(() => {
-    let list = displayProducts;
-    if (cat !== 'الكل') list = list.filter((p) => p.cat === cat);
-    if (search.trim()) {
-      const q = search.trim();
-      list = list.filter(
-        (p) =>
-          p.name.includes(q) ||
-          p.desc.includes(q) ||
-          p.barcode.includes(q),
-      );
-    }
-    return list;
-  }, [displayProducts, cat, search]);
+  const filtered = apiProducts;
 
   const symptomsFiltered = useMemo(() => {
   if (!dictQ.trim()) return SYMPTOMS;
@@ -1000,7 +1004,10 @@ export default function BendaryApp() {
   }, [dictQ, dictLetter, dictCat]);
 
   function addToCart(p: ApiProduct) {
-    setCart((prev) => [...prev, p]);
+    if (!p.inStock) return;
+    setCart((prev) =>
+      prev.some((item) => item.id === p.id) ? prev : [...prev, p],
+    );
   }
 
   function removeFromCart(i: number) {
@@ -1107,6 +1114,7 @@ export default function BendaryApp() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
+                  setCatalogPage(1);
                 setView('store');
               }}
               placeholder="ابحث بالاسم أو المادة الفعالة أو الباركود..."
@@ -1137,6 +1145,7 @@ export default function BendaryApp() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+                  setCatalogPage(1);
               setView('store');
             }}
             placeholder="ابحث..."
@@ -1202,16 +1211,20 @@ export default function BendaryApp() {
               </div>
             </div>
             <div className="bg-white/10 rounded-xl px-4 py-3 text-center shrink-0">
-              <div className="text-2xl font-black">22,258 صنف</div>
-              <div className="text-xs text-white/80">
-                61 فئة — قاموس دواء +80,000
+              <div className="text-2xl font-black">
+                {apiLoaded ? `${apiTotal.toLocaleString('ar-EG')} صنف` : '...'}
               </div>
-              <div className="text-xs mt-1 bg-white text-[#C8102E] px-2 py-0.5 rounded-full font-bold">
-                {apiLoaded
-                  ? apiProducts.length > 0
-                    ? `متصل بـ Neon — ${apiProducts.length} معروض الآن`
-                    : 'وضع احتياطي'
-                  : 'جاري التحميل...'}
+              <div className="text-xs text-white/80">
+                {apiTotal > 0 ? `${pageCount.toLocaleString('ar-EG')} صفحة` : 'كتالوج الصيدلية'}
+              </div>
+              <div className="text-xs mt-1 bg-white text-[#C8102E] px-2 py-0.5 rounded-full font-bold" role="status">
+                {catalogError
+                  ? 'تعذّر الاتصال بالكتالوج'
+                  : catalogLoading && !catalogData
+                    ? 'جاري تحميل الكتالوج...'
+                    : apiTotal > 0
+                      ? `${inStockTotal.toLocaleString('ar-EG')} صنف متوفر للطلب`
+                      : 'لا توجد منتجات في الكتالوج'}
               </div>
             </div>
           </div>
@@ -1221,34 +1234,51 @@ export default function BendaryApp() {
       <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 pb-24">
         {view === 'store' && (
           <>
-            <div className="flex flex-wrap gap-1.5 mb-3"> 
-              {CATS.map((c) => (
-                <button
-                  key={c.name}
-                  onClick={() => setCat(c.name)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-bold ${
-                    cat === c.name ? 'bg-slate-900 text-white' : 'bg-slate-100'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
+            <div className="mb-3">
+              <label htmlFor="catalog-category" className="sr-only">
+                تصفية المنتجات حسب التصنيف
+              </label>
+              <select
+                id="catalog-category"
+                dir="auto"
+                value={cat === 'الكل' ? '' : cat}
+                onChange={(event) => {
+                  setCat(event.target.value || 'الكل');
+                  setCatalogPage(1);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">كل التصنيفات</option>
+                {availableCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-black text-lg">
-                {filtered.length} منتج {cat !== 'الكل' ? `— ${cat}` : ''}
+                {apiTotal === 0
+                  ? '0 منتج'
+                  : `${((catalogPage - 1) * 200 + 1).toLocaleString('ar-EG')}–${Math.min(catalogPage * 200, apiTotal).toLocaleString('ar-EG')} من ${apiTotal.toLocaleString('ar-EG')} منتج`}{' '}
+                {cat !== 'الكل' ? `— ${cat}` : ''}
               </h2>
             </div>
-            {filtered.length === 0 && (
-              <div className="bg-slate-50 rounded-2xl p-6 text-center text-slate-500">
+            {catalogError && (
+              <div className="bg-slate-50 rounded-2xl p-6 text-center text-slate-600" role="alert">
+                تعذّر تحميل المنتجات الآن. يرجى المحاولة مرة أخرى لاحقاً.
+              </div>
+            )}
+            {!catalogError && apiLoaded && filtered.length === 0 && (
+              <div className="bg-slate-50 rounded-2xl p-6 text-center text-slate-600" role="status">
                 لا توجد نتائج — جرّب اسم تاني أو المادة الفعالة أو الباركود،
                 أو كلمنا على 01200400094
               </div>
             )}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filtered.map((p, idx) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {filtered.map((p) => (
                 <article
-                  key={`${p.barcode}-${idx}`}
+                  key={p.id}
                   className="border border-slate-100 rounded-2xl p-3 bg-white shadow-sm hover:shadow-md transition flex flex-col"
                 >
                   <div className="flex items-center justify-between">
@@ -1264,25 +1294,70 @@ export default function BendaryApp() {
                   <p className="text-xs text-slate-500 leading-relaxed mt-1 flex-1">
                     {p.desc}
                   </p>
+                  <p
+                    className={`mt-2 text-xs font-bold ${
+                      p.inStock ? 'text-green-700' : 'text-slate-500'
+                    }`}
+                    role="status"
+                  >
+                    {p.inStock ? 'متوفر' : 'غير متوفر حالياً'}
+                  </p>
                   <div className="flex items-center gap-1 text-xs text-slate-400 mt-2">
                     <Pill size={12} />
                     {p.tag}
                   </div>
-                  {isStaff && typeof p.price === 'number' && (
-                    <div className="text-sm font-black mt-1">
-                      السعر للموظفين: {p.price} ج.م{' '}
-                      {typeof p.stock === 'number' ? `— مخزون: ${p.stock}` : ''}
-                    </div>
-                  )}
                   <button
+                    type="button"
                     onClick={() => addToCart(p)}
-                    className="mt-3 w-full bg-[#C8102E] text-white py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1"
+                    disabled={!p.inStock}
+                    aria-label={
+                      p.inStock
+                        ? `أضف ${p.name} للسلة`
+                        : `${p.name} غير متوفر حالياً`
+                    }
+                    className={`mt-3 w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1 disabled:cursor-not-allowed ${
+                      p.inStock
+                        ? 'bg-[#C8102E] text-white'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
                   >
-                    <Plus size={16} /> أضف للسلة
+                    {p.inStock ? (
+                      <>
+                        <Plus size={16} /> أضف للسلة
+                      </>
+                    ) : (
+                      'غير متوفر حالياً'
+                    )}
                   </button>
                 </article>
               ))}
             </div>
+            {apiTotal > 200 && !catalogError && (
+              <nav
+                className="mt-5 flex items-center justify-center gap-3"
+                aria-label="صفحات المنتجات"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCatalogPage((page) => Math.max(1, page - 1))}
+                  disabled={catalogPage <= 1 || catalogLoading}
+                  className="rounded-full bg-slate-100 px-4 py-2 text-sm font-bold disabled:opacity-50"
+                >
+                  السابق
+                </button>
+                <span aria-live="polite" className="text-sm text-slate-600">
+                  صفحة {catalogPage.toLocaleString('ar-EG')} من {pageCount.toLocaleString('ar-EG')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCatalogPage((page) => Math.min(pageCount, page + 1))}
+                  disabled={catalogPage >= pageCount || catalogLoading}
+                  className="rounded-full bg-slate-100 px-4 py-2 text-sm font-bold disabled:opacity-50"
+                >
+                  التالي
+                </button>
+              </nav>
+            )}
           </>
         )}
 
@@ -1317,6 +1392,7 @@ export default function BendaryApp() {
                       onClick={() => {
                         setView('store');
                         setSearch(o.brand);
+                setCatalogPage(1);
                       }}
                       className="mt-3 w-full bg-slate-900 text-white py-2.5 rounded-xl font-bold text-sm"
                     >
