@@ -7,6 +7,7 @@ export async function GET(request: Request) {
   const databaseUrl =
     process.env.STORAGE_DATABASE_URL_DATABASE_URL ||
     process.env.STORAGE_DATABASE_URL
+  const databaseUrl = process.env.DATABASE_URL ?? process.env.STORAGE_DATABASE_URL
 
   if (!databaseUrl) {
     return Response.json(
