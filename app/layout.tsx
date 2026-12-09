@@ -1,15 +1,14 @@
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import type { Metadata, Viewport } from 'next'
-import './carbon.scss'
 import './globals.css'
 
 const siteUrl = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined)
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-  title: 'صيدليات البنداري | رعاية صحية من القلب منذ 1980',
-  description: 'اطلب أدويتك ومنتجات العناية من صيدليات البنداري، وارفع روشتتك، واستشر صيدليًا، واعرف أقرب فرع — خبرة ورعاية على مدار الساعة منذ 1980.',
+  title: 'صيدليات البنداري | رعاية من القلب',
+  description: 'صيدليات البنداري — رعاية من القلب منذ عام 1980. تسوق الأدوية ومنتجات العناية، وتواصل مع فروعنا على مدار 24 ساعة.',
   alternates: {
     languages: {
       ar: '/',
@@ -51,7 +50,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light dark',
-  themeColor: '#fbf8f4',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: 'white' },
+    { media: '(prefers-color-scheme: dark)', color: 'black' },
+  ],
 }
 
 export default function RootLayout({

@@ -7,7 +7,6 @@ export async function GET(request: Request) {
   const databaseUrl =
     process.env.STORAGE_DATABASE_URL_DATABASE_URL ||
     process.env.STORAGE_DATABASE_URL
-  const databaseUrl = process.env.DATABASE_URL ?? process.env.STORAGE_DATABASE_URL
 
   if (!databaseUrl) {
     return Response.json(
@@ -34,7 +33,7 @@ export async function GET(request: Request) {
     const sql = neon(databaseUrl)
     const [products, totals, categories] = await Promise.all([
       sql`
-        SELECT id, "nameAr", "nameEn", "activeIngredient", barcode, price,
+        SELECT id, "nameAr", "nameEn", "activeIngredient", barcode,
                category, pack, (stock > 0) AS "inStock"
         FROM public."STORAGE_DATABASE_TABLE"
         WHERE "needsReview" IS FALSE
