@@ -13,7 +13,7 @@ export const ad9Url = '/bendary-assets/4110844d18b42d99-img-u7531593695661291740
 export const ad10Url = '/bendary-assets/db3bfa44eba12e79-img-u7531593695661291740-10.jpg';
 
 export type Order = { id?:string; no:string; customer:string; phone:string; address:string; branch:string; channel:string; status:string; items:string; created:string; totalLabel:string };
-export type ApiProduct = { id?: string; name:string; cat:string; tag:string; desc:string; barcode:string; price?:number; stock?:number };
+export type ApiProduct = { name:string; cat:string; tag:string; desc:string; barcode:string; price?:number; stock?:number };
 
 export const CATS = [
   {name:'الكل',count:22258},{name:'أدوية',count:8420},{name:'تجميل',count:3120},{name:'عناية بالبشرة',count:2450},{name:'عناية بالشعر',count:1850},{name:'فيتامينات',count:1640},{name:'أم وطفل',count:1240},{name:'أجهزة طبية',count:980},{name:'عناية فم',count:720},{name:'عطور',count:640},{name:'حساسية',count:560},{name:'سكر',count:380},{name:'أخرى',count:258},
