@@ -1,10 +1,31 @@
-import { neon } from '@neondatabase/serverless';
+import { neon } from '@neondatabase/serverless'
+
 export async function GET() {
+  const databaseUrl =
+    process.env.STORAGE_DATABASE_URL_DATABASE_URL ||
+    process.env.STORAGE_DATABASE_URL
+
+  if (!databaseUrl) {
+    return Response.json(
+      { ok: false, error: 'Database is unavailable' },
+      { status: 503 },
+    )
   const databaseUrl = process.env.DATABASE_URL ?? process.env.STORAGE_DATABASE_URL;
   if (!databaseUrl) {
     return Response.json({ ok: false, error: 'Database connection missing' }, { status: 500 });
   }
+
   try {
+    const sql = neon(databaseUrl)
+    const result = await sql`
+      SELECT to_regclass('public."STORAGE_DATABASE_TABLE"') IS NOT NULL AS catalog_ready
+    `
+
+    if (!result[0]?.catalog_ready) {
+      return Response.json(
+        { ok: false, error: 'Catalog is unavailable' },
+        { status: 503 },
+      )
     const sql = neon(databaseUrl);
     const db = await sql`SELECT 1 AS ok`;
     const tables = await sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`;
@@ -16,15 +37,12 @@ export async function GET() {
     } catch (e: any) {
       productsError = String(e?.message || e);
     }
-    return Response.json({
-      ok: true,
-      neon: 'connected',
-      db: db[0],
-      tables: tables.map((t: any) => t.table_name),
-      products,
-      productsError, // لو مش null يبقى جدول products مش موجود أو DATABASE_URL غلط
-    });
-  } catch (e: any) {
-    return Response.json({ ok: false, error: String(e?.message || e) }, { status: 500 });
+
+    return Response.json({ ok: true, database: 'connected' })
+  } catch {
+    return Response.json(
+      { ok: false, error: 'Database health check failed' },
+      { status: 503 },
+    )
   }
 }

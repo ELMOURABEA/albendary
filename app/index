@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صيدليات البنداري | EL BENDARY Since 1980 - 46 سنة ثقة</title>
+<meta name="description" content="رعايه من القلب ❤️- رعايه ب كل حب ❤️- اكتر من 14 فرع ولسه مكملين علشان نوصل للملايين - توصيل 7/24  %">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+@@ -74,7 +74,7 @@
+</style>
+</head>
+<body>
+<div class="topbar">توصيل 24 ساعة &nbsp;•&nbsp; <b>Hotline 01200400094</b> &nbsp;•&nbsp;- رعايه اجيال من التمانينات ١٩٨٠</div>
+<header><div class="header-inner">
+<div class="logo"><div class="logo-badge">ب</div><div class="logo-text"><strong>صيدليات البنداري</strong><span>EL BENDARY • Since 1980 • 46 سنة ثقة</span></div></div>
+<div class="search">🔍 <input placeholder="ابحث عن دواء أو منتج... مثال: Panadol - Garnier - Capixy"></div>
+@@ -99,7 +99,7 @@
+</div>
+</div>
+
+<div class="section"><h2>🔥 عروض  البنداري</h2><p class="sub">عروض حقيقية من صيدليات البنداري - اضغط على أي عرض لعرض التفاصيل</p>
+<div class="offers-grid">
+<div class="offer"><img src="public/offers/capixy.jpg"><div class="offer-body"><b>Capixy - انسي مشاكل شعرك</b><span>اشتري 2 واحصل على 1 مجاناً</span></div></div>
+<div class="offer"><img src="public/offers/coco.jpg"><div class="offer-body"><b>COCO - نعومة من أول استخدام</b><span>White Paste 30 ج.م • Wax 95 ج.م</span></div></div>
+@@ -111,21 +111,23 @@
+<div class="offer"><img src="public/offers/superkids-pink.jpg"><div class="offer-body"><b>Super Kids - مجموعة كاملة</b><span>شامبو + كريم + سبراي</span></div></div>
+</div></div>
+
+<div class="section"><div class="banner"><div><h3>توصيل مجاني خلال 45 دقيقة</h3><p>اطلب الآن من أقرب فرع  - توصيل 24 ساعة - منتجات أصلية 100%</p></div><button class="btn btn-red" onclick="openPopup()">اطلب الآن - خصم 10% على أول طلب</button></div></div>
+
+<div class="section"><h2>الأكثر مبيعاً في البنداري</h2><p class="sub">أكثر من 22 ألف منتج أصلي - السعر شامل الضريبة</p>
+<div class="products" id="products"></div></div>
+
+<footer><div class="footer-inner">
+<div><div style="display:flex;gap:10px;align-items:center"><div class="logo-badge">ب</div><div><strong style="color:#fff;font-size:18px">صيدليات البنداري</strong><div style="font-size:11px">EL BENDARY • Since 1980</div></div></div><p style="margin-top:12px;font-size:13px;line-height:1.7">  توصيل 24 ساعة - منتجات أصلية - استشارات مجانية<br>www.bendaryph.com • 01200400094</p><p>💚 واتساب &nbsp; 📸 انستجرام &nbsp; 👍 فيسبوك</p></div>
+<div><h4>المساعدة</h4><a>شركات التأمين</a><a>المدونة الطبية</a><a>شات العملاء</a><a>تتبع طلبك</a></div>
+<div><h4>تسوق</h4><a>كل المنتجات</a><a>ارفع روشتة Rx</a><a>العروض</a><a>الماركات</a></div>
+<div><h4>عن البنداري</h4><a>من نحن Since 1980</a><a>رؤيتنا ورسالتنا</a><a>سياسة الخصوصية والشروط</a><a>الفروع</a></div>
+</div>
+<div class="footer-bottom">© 2026 El-Bendary Pharmacies - Care From ❤️ &nbsp;•&nbsp; صيدليات_البنداري_دايما_أقرب_لك</div>
+  <div class="footer-bottom">DevOps By MoSTa | Build By all ❤️ &nbsp;•&nbsp; Let's Live The Future Now.</div>
+</footer>
+</footer>
+
+<button class="chat-float" title="BenDa ChaT">💬</button>
+
+<div class="popup" id="popup"><div class="popup-card"><h3>احصل على 10% خصم على أول طلب</h3><p style="color:#666;font-size:13px;margin:8px 0 14px">سجل اسمك ورقمك واحصل على الخصم فوراً</p><input placeholder="الاسم"><input placeholder="رقم الهاتف"><button class="btn btn-red" style="width:100%" onclick="closePopup()">احصل على الخصم</button><button class="btn" onclick="closePopup()" style="margin-top:8px">تخطي</button><p style="font-size:11px;color:#999;margin-top:10px">سياسة الخصوصية متوفرة في صفحة الشروط والأحكام</p></div></div>
