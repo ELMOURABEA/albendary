@@ -77,6 +77,7 @@ type ApiProduct = {
   desc: string;
   barcode: string;
   pack: string;
+  price: number;
   inStock: boolean;
 };
 
@@ -89,6 +90,7 @@ type CatalogRecord = {
   activeIngredient?: string | null;
   barcode?: string | null;
   pack?: string | null;
+  price?: number | string | null;
   inStock?: boolean | null;
 };
 
@@ -105,6 +107,9 @@ const fetchCatalog = async (url: string): Promise<CatalogResponse> => {
   if (!response.ok) throw new Error('Catalog request failed');
   return response.json();
 };
+
+const formatEGP = (amount: number) =>
+  new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP' }).format(amount);
 
 type Drug = {
   en: string;
@@ -910,6 +915,11 @@ export default function BendaryApp() {
   const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
   const [orderAddress, setOrderAddress] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'halan'>('cod');
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [orderNo, setOrderNo] = useState('');
+  const [orderTotalCents, setOrderTotalCents] = useState<number | null>(null);
   const [orderDone, setOrderDone] = useState(false);
   const [catalogPage, setCatalogPage] = useState(1);
   const [approvedEmails, setApprovedEmails] = useState<string[]>(() =>
@@ -974,6 +984,7 @@ export default function BendaryApp() {
           : product.pack || 'اسأل الصيدلي عن الجرعة المناسبة.',
         barcode: product.barcode || '',
         pack: product.pack || '',
+        price: Number(product.price ?? 0),
         inStock: product.inStock === true,
       })),
     [catalogData],
@@ -1035,15 +1046,35 @@ export default function BendaryApp() {
     }, 600);
   }
 
-  function submitOrder() {
-    if (
-      !orderName.trim() ||
-      !orderPhone.trim() ||
-      !orderAddress.trim() ||
-      cart.length === 0
-    )
+  async function submitOrder() {
+    if (orderSubmitting || !orderName.trim() || !orderPhone.trim() || !orderAddress.trim() || cart.length === 0) {
+      setOrderError('أكمل بيانات التواصل واختر صنفاً متاحاً قبل إرسال الطلب.');
       return;
-    setOrderDone(true);
+    }
+    setOrderSubmitting(true);
+    setOrderError('');
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: orderName,
+          customerPhone: orderPhone,
+          customerAddress: orderAddress,
+          paymentMethod,
+          productIds: cart.map((product) => product.id),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'تعذر إرسال الطلب الآن.');
+      setOrderNo(result.orderNo);
+      setOrderTotalCents(typeof result.totalCents === 'number' ? result.totalCents : null);
+      setOrderDone(true);
+    } catch (error) {
+      setOrderError(error instanceof Error ? error.message : 'تعذر إرسال الطلب الآن.');
+    } finally {
+      setOrderSubmitting(false);
+    }
   }
 
   const activeArticle = ARTICLES.find((a) => a.id === articleId);
@@ -1081,7 +1112,7 @@ export default function BendaryApp() {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-white text-slate-900 font-sans">
+    <div dir="rtl" className="min-h-screen bg-white text-slate-900 font-head">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3">
           <button
@@ -1235,20 +1266,20 @@ export default function BendaryApp() {
         {view === 'store' && (
           <>
             <div className="mb-3">
-              <label htmlFor="catalog-category" className="sr-only">
-                تصفية المنتجات حسب التصنيف
+              <label htmlFor="catalog-category" className="mb-1 block text-sm font-semibold text-slate-700">
+                تصفية المنتجات حسب التصنيف — {cat === 'الكل' ? 'كل التصنيفات' : cat}
               </label>
               <select
                 id="catalog-category"
                 dir="auto"
-                value={cat === 'الكل' ? '' : cat}
+                value={cat === 'الكل' ? '__all__' : cat}
                 onChange={(event) => {
-                  setCat(event.target.value || 'الكل');
+                  setCat(event.target.value === '__all__' ? 'الكل' : event.target.value);
                   setCatalogPage(1);
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 scheme-light"
               >
-                <option value="">كل التصنيفات</option>
+                <option value="__all__">كل التصنيفات</option>
                 {availableCategories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -1659,6 +1690,7 @@ export default function BendaryApp() {
                     <div className="text-xs text-slate-500">
                       {p.cat} — {p.barcode}
                     </div>
+                    <div className="mt-1 text-sm font-bold text-[#1f7a4d]">{formatEGP(p.price)}</div>
                   </div>
                   <button
                     onClick={() => removeFromCart(i)}
@@ -1670,44 +1702,79 @@ export default function BendaryApp() {
               ))}
             </div>
             {cart.length > 0 && (
-              <div className="mt-4 border rounded-2xl p-4 bg-white space-y-2">
-                <input
-                  value={orderName}
-                  onChange={(e) => setOrderName(e.target.value)}
-                  placeholder="الاسم"
-                  className="w-full border rounded-xl px-3 py-2.5 text-sm outline-none"
-                />
-                <input
-                  value={orderPhone}
-                  onChange={(e) => setOrderPhone(e.target.value)}
-                  placeholder="رقم الهاتف"
-                  className="w-full border rounded-xl px-3 py-2.5 text-sm outline-none"
-                />
-                <input
-                  value={orderAddress}
-                  onChange={(e) => setOrderAddress(e.target.value)}
-                  placeholder="العنوان"
-                  className="w-full border rounded-xl px-3 py-2.5 text-sm outline-none"
-                />
+              <div className="mt-4 space-y-3 rounded-2xl border bg-white p-4">
+                <div className="flex items-center justify-between border-b pb-3 font-bold">
+                  <span>الإجمالي التقديري</span>
+                  <span>{formatEGP(cart.reduce((sum, product) => sum + product.price, 0))}</span>
+                </div>
+                <label className="block space-y-1 text-sm font-bold" htmlFor="checkout-name">
+                  <span>الاسم</span>
+                  <input
+                    id="checkout-name"
+                    autoComplete="name"
+                    value={orderName}
+                    onChange={(e) => setOrderName(e.target.value)}
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm font-normal"
+                  />
+                </label>
+                <label className="block space-y-1 text-sm font-bold" htmlFor="checkout-phone">
+                  <span>رقم الهاتف</span>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    value={orderPhone}
+                    onChange={(e) => setOrderPhone(e.target.value)}
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm font-normal"
+                  />
+                </label>
+                <label className="block space-y-1 text-sm font-bold" htmlFor="checkout-address">
+                  <span>عنوان التوصيل</span>
+                  <input
+                    id="checkout-address"
+                    autoComplete="street-address"
+                    value={orderAddress}
+                    onChange={(e) => setOrderAddress(e.target.value)}
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm font-normal"
+                  />
+                </label>
+                <fieldset className="space-y-2 rounded-xl border p-3">
+                  <legend className="px-1 text-sm font-bold">طريقة الدفع</legend>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="radio" name="payment-method" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
+                    <span>الدفع عند الاستلام</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="radio" name="payment-method" value="halan" checked={paymentMethod === 'halan'} onChange={() => setPaymentMethod('halan')} />
+                    <span>الدفع عبر Halan</span>
+                  </label>
+                  <p className="text-xs leading-relaxed text-slate-500">
+                    Halan يرسل طلب دفع يدوي للصيدلي؛ سيتواصل معك لتأكيد التوفر وطريقة السداد. لا يتم تحصيل أي مبلغ عبر الموقع.
+                  </p>
+                </fieldset>
+                {orderError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{orderError}</p>}
                 {!orderDone ? (
                   <button
                     onClick={submitOrder}
-                    className="w-full bg-[#C8102E] text-white py-3 rounded-xl font-bold"
+                    disabled={orderSubmitting}
+                    className="w-full rounded-xl bg-[#C8102E] py-3 font-bold text-white disabled:cursor-wait disabled:opacity-60"
                   >
-                    إرسال الطلب للصيدلي
+                    {orderSubmitting ? 'جارٍ إرسال الطلب…' : paymentMethod === 'halan' ? 'إرسال طلب Halan للصيدلي' : 'تأكيد الطلب'}
                   </button>
                 ) : (
-                  <div className="bg-green-50 border border-green-100 rounded-xl p-3 text-center">
-                    <div className="font-black text-green-800">
-                      تم استلام طلبك ♥
-                    </div>
-                    <div className="text-sm text-green-700 mt-1">
-                      الصيدلي هيراجع طلبك ويكلمك على {orderPhone} — التوصيل
-                      30-45 دقيقة
+                  <div role="status" aria-live="polite" className="rounded-xl border border-green-100 bg-green-50 p-3 text-center">
+                    <div className="font-black text-green-800">تم تسجيل طلبك</div>
+                    <div className="mt-1 text-sm text-green-700">رقم الطلب: <span dir="ltr" className="font-mono">{orderNo}</span></div>
+                    {orderTotalCents !== null && <div className="mt-1 text-sm text-green-700">الإجمالي: {formatEGP(orderTotalCents / 100)}</div>}
+                    <div className="mt-1 text-sm text-green-700">
+                      {paymentMethod === 'halan'
+                        ? `سيكلمك الصيدلي على ${orderPhone} لتأكيد توفر الأصناف وترتيب الدفع عبر Halan. لم يتم تحصيل أي مبلغ.`
+                        : `سيكلمك الصيدلي على ${orderPhone} لتأكيد التوصيل والدفع عند الاستلام.`}
                     </div>
                   </div>
                 )}
-                <p className="text-xs text-slate-400 text-center">
+                <p className="text-center text-xs text-slate-400">
                   الاستبدال خلال 14 يوم — الثلاجة / الاسبراي وغيرها لا تستبدل
                 </p>
               </div>
@@ -2098,7 +2165,7 @@ export default function BendaryApp() {
         </div>
       </footer>
 
-      {!chatOpen && (
+      {view !== 'cart' && !chatOpen && (
         <button
           onClick={() => setChatOpen(true)}
           className="fixed bottom-4 left-4 z-50 bg-[#C8102E] text-white px-4 py-3 rounded-full shadow-xl font-bold flex items-center gap-2"
@@ -2106,7 +2173,7 @@ export default function BendaryApp() {
           <MessageCircle size={19} /> BenDa ChaT
         </button>
       )}
-      {chatOpen && (
+      {view !== 'cart' && chatOpen && (
         <div className="fixed bottom-4 left-4 z-50 w-[92vw] max-w-sm bg-white border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
           <div className="bg-[#C8102E] text-white px-3 py-2.5 flex items-center justify-between">
             <span className="font-bold flex items-center gap-2">

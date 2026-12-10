@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     const sql = neon(databaseUrl)
     const [products, totals, categories] = await Promise.all([
       sql`
-        SELECT id, "nameAr", "nameEn", "activeIngredient", barcode,
+        SELECT id, "nameAr", "nameEn", "activeIngredient", barcode, price,
                category, pack, (stock > 0) AS "inStock"
         FROM public."STORAGE_DATABASE_TABLE"
         WHERE "needsReview" IS FALSE
