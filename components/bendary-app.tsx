@@ -223,7 +223,7 @@ const SUPER_EMAILS = [
   'mostafaelmourabea@gmail.com',
   'haithamelbendary44@gmail.com',
   'haithamelbendary@bendaryph.com',
-  'mostafa.abdelkader@bendaryph.com',
+ 'mostafa.abdelkader@bendaryph.com',
 ];
 const SUPER_PERMS = [
   'إدارة الفروع','إضافة فرع','حذف فرع','تعديل فرع',
